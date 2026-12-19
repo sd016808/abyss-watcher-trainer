@@ -1,0 +1,11 @@
+# Godot
+.godot/
+# build output (the published site lives in its own repo: abyss-watcher-trainer)
+build/
+# web (PixiJS) tooling
+web/node_modules/
+# reference footage / screenshots from the original game (large, not ours to redistribute)
+assets/ref/
+# test artifacts
+tests/out/
+*.tmp

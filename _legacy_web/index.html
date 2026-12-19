@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>第四幕：毀滅城堡 — 深淵守望者 · 阿爾莫切</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- 共用 SVG 圖示 -->
+  <svg class="svg-defs" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-shield" viewBox="0 0 24 24">
+        <path d="M12 2.2 20 5v6.2c0 5.2-3.3 8.6-8 10.6-4.7-2-8-5.4-8-10.6V5l8-2.8Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M12 6.2 15.6 8v3.4c0 2.6-1.5 4.4-3.6 5.5-2.1-1.1-3.6-2.9-3.6-5.5V8L12 6.2Z" fill="currentColor" opacity=".75"/>
+        <path d="M12 8.5v6.3M9.7 10.8h4.6" stroke="#1a1007" stroke-width="1.2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-shuriken" viewBox="0 0 24 24">
+        <path d="M12 1.5c1.2 4.1 2.4 6.4 4.6 8.2 2.3 1.8 4 2.2 5.9 2.3-2.5 1.3-4.5 1.7-9 2.6-4.5-.9-6.5-1.3-9-2.6 1.9-.1 3.6-.5 5.9-2.3C11.2 8 11.5 5.6 12 1.5Z" fill="currentColor"/>
+        <circle cx="12" cy="12" r="2.3" fill="#0b0910" stroke="currentColor" stroke-width="1"/>
+      </symbol>
+      <symbol id="i-dash" viewBox="0 0 24 24">
+        <path d="M4 7h7M2.5 11h8M5 15h5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="m12.5 5 7.5 7-7.5 7-2.2-2.3 3.6-3.3H11v-2.8h2.9l-3.6-3.3L12.5 5Z" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-block" viewBox="0 0 24 24">
+        <path d="M12 2.8 19 5v6c0 4.8-2.9 8.1-7 10.2-4.1-2.1-7-5.4-7-10.2V5l7-2.2Z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <path d="m12 6.6 1.5 3.1 3.3.5-2.4 2.4.6 3.4-3-1.7-3 1.7.6-3.4-2.4-2.4 3.3-.5L12 6.6Z" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-aim" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="6.4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <circle cx="12" cy="12" r="1.8" fill="currentColor"/>
+        <path d="M12 2v4.2M12 17.8V22M2 12h4.2M17.8 12H22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-mouse" viewBox="0 0 24 24">
+        <rect x="6.5" y="2.8" width="11" height="18.4" rx="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M12 3v6.2M6.5 9.2h11" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M9 6.3c0-1.5.6-2.7 1.6-3.2v3.2H9Z" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-guard" viewBox="0 0 24 24">
+        <path d="M12 2.6 16 4.4v4.2c0 1.7-.8 3.1-2 3.9l-2 1.2-2-1.2c-1.2-.8-2-2.2-2-3.9V4.4L12 2.6Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M12 5.8v5.2M9.6 7.8h4.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M4 5.5 20 20.5M17.2 17.2l1.2 3-3-.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-spear" viewBox="0 0 24 24">
+        <path d="M3 21 16.8 7.2M14.2 4.2l5.6.8 2 5.4-4-1.8-2.8-2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="m13.2 2.8-.8 4.2 4.8-.8-4 1.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-crown" viewBox="0 0 24 24">
+        <path d="m3 8 4.7 4L12 4l4.3 8L21 8l-1.7 11H4.7L3 8Z" fill="currentColor"/>
+        <circle cx="12" cy="14" r="1.8" fill="#190d1c"/>
+      </symbol>
+      <symbol id="i-sword" viewBox="0 0 24 24">
+        <path d="M20.5 3.5 21 7l-9.8 9.8-2-2L19 5l1.5-1.5ZM7.3 14.7l2 2-1.3 1.3-1.2-1.2-2.7 2.7-1-1 2.7-2.7-1.2-1.2 1.3-1.3 1.4 1.4Z" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-skull" viewBox="0 0 24 24">
+        <path d="M12 2.8c-4.4 0-7.5 3-7.5 7.2 0 2.2.9 3.9 2.4 5.1v3.3c0 .9.7 1.6 1.6 1.6h1v-1.8h1.6V20h1.8v-1.8h1.6V20h1c.9 0 1.6-.7 1.6-1.6v-3.3c1.5-1.2 2.4-2.9 2.4-5.1 0-4.2-3.1-7.2-7.5-7.2Z" fill="currentColor"/>
+        <circle cx="8.7" cy="10.1" r="1.8" fill="#0b0910"/><circle cx="15.3" cy="10.1" r="1.8" fill="#0b0910"/>
+        <path d="m12 12.3-1.2 2h2.4l-1.2-2Z" fill="#0b0910"/>
+      </symbol>
+      <symbol id="i-burst" viewBox="0 0 24 24">
+        <path d="m12 1.8 2.1 6.6 5.4-4.1-2.9 6.1 6.8.6-6.2 2.9 4.6 5-6.1-2.6L12 22.2l-2.7-5.9-6.1 2.6 4.6-5-6.2-2.9 6.8-.6-2.9-6.1 5.4 4.1L12 1.8Z" fill="currentColor"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div id="viewport">
+    <div id="stage" aria-label="深淵守望者 阿爾莫切 討伐試煉">
+      <canvas id="game" width="2400" height="1350" aria-label="遊戲畫面"></canvas>
+
+      <!-- ================= 遊戲中 HUD ================= -->
+      <div id="hud" class="hidden" aria-hidden="true">
+        <!-- 左上：討伐資訊 -->
+        <section class="raid-plaque">
+          <div class="plaque-crest"><span>IV</span></div>
+          <div class="plaque-title">
+            <small>ACT IV · 毀滅城堡</small>
+            <h2>深淵討伐</h2>
+          </div>
+          <div class="plaque-stats">
+            <div><span>討伐時間</span><strong id="timer">00:00.0</strong></div>
+            <div><span>當前階段</span><strong id="phase-label" class="phase-1">第一階段</strong></div>
+          </div>
+        </section>
+
+        <!-- 上方：BOSS 血條 -->
+        <section class="boss-frame" aria-label="BOSS 狀態">
+          <div class="boss-crest">
+            <svg class="ico"><use href="#i-crown"/></svg>
+          </div>
+          <div class="boss-body">
+            <div class="boss-heading">
+              <div class="boss-name">深淵守望者 <b>阿爾莫切</b><small>Lv.60 最終首領</small></div>
+              <div class="boss-hits">剩餘 <strong id="boss-hits">2</strong> 擊</div>
+            </div>
+            <div class="boss-bar">
+              <div id="boss-bar-fill" class="boss-bar-fill"></div>
+              <div class="boss-bar-divider"></div>
+              <div class="boss-bar-sheen"></div>
+            </div>
+            <div class="boss-foot">
+              <span>弱點：深淵壁壘盾擊</span>
+              <span id="boss-hit-count">盾擊命中 0 / 2</span>
+              <span class="boss-mark"><i></i> 深淵凝視</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 動態提示 -->
+        <div id="callout" class="callout" role="status" aria-live="polite">
+          <span class="callout-gem"></span><span id="callout-text"></span>
+        </div>
+
+        <!-- 左側：玩家面板 -->
+        <aside class="player-panel">
+          <header class="profile">
+            <div class="avatar">
+              <svg class="ico"><use href="#i-sword"/></svg>
+            </div>
+            <div class="profile-text">
+              <small>Lv.60 深淵行者</small>
+              <strong>見習討伐者</strong>
+            </div>
+            <span class="online-dot" title="存活"></span>
+          </header>
+          <div class="panel-rule"></div>
+          <div class="mark-head">
+            <span>手裡劍印記</span>
+            <strong id="mark-count">0 / 5</strong>
+          </div>
+          <div class="mark-pips" id="mark-pips" aria-label="手裡劍印記">
+            <i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <div class="mark-note" id="mark-note">手裡劍命中 5 次即死亡</div>
+          <div id="stun-banner" class="stun-banner hidden">暈眩中・無法行動 <b id="stun-time">1.2s</b></div>
+          <div class="mini-row"><span>BOSS 觸碰</span><em class="danger">即死</em></div>
+          <div class="mini-row"><span>深淵壁壘</span><em id="shield-state">尚未取得</em></div>
+        </aside>
+
+        <!-- 右側：小地圖與目標 -->
+        <aside class="right-column">
+          <section class="minimap-panel">
+            <header><span>深淵祭壇</span><small>即時地圖</small></header>
+            <canvas id="minimap" width="400" height="368"></canvas>
+          </section>
+          <section class="objective-panel">
+            <header class="obj-head"><span>討伐目標</span><small>深淵壁壘</small></header>
+            <div class="obj-progress">
+              <div>
+                <small>盾擊命中 BOSS</small>
+                <strong id="obj-progress">0 <i>/ 2</i></strong>
+              </div>
+              <svg class="ico ico-shield"><use href="#i-shield"/></svg>
+            </div>
+            <div class="obj-step">
+              <span class="step-dot"></span>
+              <p id="obj-step-text">等待普通手裡劍隨機變成金黃色</p>
+            </div>
+            <ul class="obj-legend">
+              <li><kbd>G</kbd><span>格擋黃金手裡劍</span></li>
+              <li><kbd>Q</kbd><span>撿盾後按住集氣 1.2 秒・自動射擊</span></li>
+              <li><kbd>Space</kbd><span>短距衝刺・6 秒冷卻</span></li>
+            </ul>
+          </section>
+        </aside>
+
+        <!-- 下方：技能列 -->
+        <section class="action-bar" aria-label="技能與冷卻">
+          <div class="bulwark-core" id="bulwark-core">
+            <div class="core-orb">
+              <svg class="ico"><use href="#i-shield"/></svg>
+            </div>
+            <span>深淵壁壘</span>
+          </div>
+
+          <div class="slot" id="slot-dash">
+            <div class="slot-icon">
+              <svg class="ico"><use href="#i-dash"/></svg>
+              <div class="cd-sweep" id="dash-cd-sweep"></div>
+              <span class="cd-text" id="dash-cd-text"></span>
+            </div>
+            <div class="slot-info">
+              <strong>短距衝刺</strong>
+              <span id="dash-status">就緒</span>
+            </div>
+            <kbd class="keycap">SPACE</kbd>
+          </div>
+
+          <div class="slot slot-q" id="slot-q">
+            <div class="slot-icon">
+              <svg class="ico"><use href="#i-burst"/></svg>
+              <div class="charge-ring" id="q-charge-ring"></div>
+              <span class="cd-text" id="q-cd-text"></span>
+            </div>
+            <div class="slot-info">
+              <strong>集氣射擊</strong>
+              <span id="q-status">需先取得深淵壁壘</span>
+            </div>
+            <kbd class="keycap">Q</kbd>
+          </div>
+
+          <div class="slot slot-g" id="slot-g">
+            <div class="slot-icon">
+              <svg class="ico" id="g-icon"><use href="#i-block"/></svg>
+            </div>
+            <div class="slot-info">
+              <strong id="g-name">格擋</strong>
+              <span id="g-status">擋下黃金手裡劍</span>
+            </div>
+            <kbd class="keycap">G</kbd>
+          </div>
+        </section>
+      </div>
+
+      <!-- ================= 主選單 ================= -->
+      <div id="menu-overlay" class="overlay menu-overlay">
+        <div class="menu-left">
+          <div class="act-mark">
+            <span class="crest">IV</span>
+            <div>
+              <small>LOST ARK · 單人試煉</small>
+              <strong>第四幕：毀滅城堡</strong>
+            </div>
+          </div>
+          <h1 class="boss-title">
+            <span class="title-pre">深淵守望者</span>
+            <span class="title-main">阿爾莫切</span>
+          </h1>
+          <p class="lore">
+            城堡深處的祭壇仍在低語。擋下黃金色的手裡劍，奪取「深淵壁壘」，以盾為刃，擊碎守望者的護甲。
+          </p>
+
+          <div class="menu-cta">
+            <button id="btn-start" class="btn btn-primary btn-xl" type="button">
+              <span>開始討伐</span>
+              <svg class="ico"><use href="#i-sword"/></svg>
+            </button>
+            <div class="cta-note">單人試煉・BOSS 需以盾牌命中 <b>2</b> 次</div>
+          </div>
+
+          <div class="menu-settings">
+            <div class="setting-line">
+              <span class="setting-label"><svg class="ico"><use href="#i-mouse"/></svg> 行走滑鼠鍵</span>
+              <div class="segmented" data-setting-group="walk" role="group" aria-label="行走滑鼠鍵設定">
+                <button type="button" data-walk="0">左鍵行走</button>
+                <button type="button" data-walk="2">右鍵行走</button>
+              </div>
+            </div>
+            <div class="setting-line">
+              <span class="setting-label">音效</span>
+              <button type="button" id="menu-sound-toggle" class="toggle-btn">開啟</button>
+            </div>
+          </div>
+          <div class="menu-best">最佳通關時間 <strong id="menu-best">—</strong></div>
+        </div>
+
+        <div class="menu-right">
+          <div class="guide-panel">
+            <header class="guide-head">
+              <div>
+                <small>FIELD MANUAL</small>
+                <h2>討伐指南</h2>
+              </div>
+              <span class="guide-tag">6 項必讀規則</span>
+            </header>
+            <div class="guide-grid">
+              <article class="guide-card">
+                <div class="g-icon"><svg class="ico"><use href="#i-mouse"/></svg></div>
+                <div>
+                  <h3><span>01</span> 滑鼠行走</h3>
+                  <p><b>按住</b>設定的左鍵或右鍵，角色會朝游標位置移動；放開即停下。可在左側切換左／右鍵。</p>
+                </div>
+              </article>
+              <article class="guide-card">
+                <div class="g-icon"><svg class="ico"><use href="#i-dash"/></svg></div>
+                <div>
+                  <h3><span>02</span> 短距衝刺</h3>
+                  <p>按 <kbd>Space</kbd> 朝游標方向瞬移一小段距離。冷卻 <b>6 秒</b>，冷卻期間無法使用。</p>
+                </div>
+              </article>
+              <article class="guide-card">
+                <div class="g-icon g-danger"><svg class="ico"><use href="#i-skull"/></svg></div>
+                <div>
+                  <h3><span>03</span> 致命規則</h3>
+                  <p><b>碰到 BOSS 一次即死</b>；被手裡劍命中 <b>5 次</b>也會死亡。BOSS 會丟出手裡劍，並旋轉衝鋒。</p>
+                </div>
+              </article>
+              <article class="guide-card">
+                <div class="g-icon g-amber"><svg class="ico"><use href="#i-guard"/></svg></div>
+                <div>
+                  <h3><span>04</span> 守衛與長槍</h3>
+                  <p>太靠近深淵守衛，會被往內猛戳；場地上下左右也會不定期飛來長槍。被戳中會<b>擊飛並暈眩</b>。</p>
+                </div>
+              </article>
+              <article class="guide-card g-gold">
+                <div class="g-icon g-gold"><svg class="ico"><use href="#i-shield"/></svg></div>
+                <div>
+                  <h3><span>05</span> 黃金手裡劍</h3>
+                  <p>普通手裡劍飛行中會隨機變成<b>金黃色</b>並浮現路徑。走到它的路徑前方，在它逼近時按 <kbd>G</kbd> 格擋，即可讓盾牌掉落。</p>
+                </div>
+              </article>
+              <article class="guide-card g-gold">
+                <div class="g-icon g-gold"><svg class="ico"><use href="#i-aim"/></svg></div>
+                <div>
+                  <h3><span>06</span> 盾牌集氣射擊</h3>
+                  <p>撿起盾牌後<b>按住 <kbd>Q</kbd> 集氣 1.2 秒</b>，集滿瞬間自動朝游標射出；集氣時<b>不能移動</b>但可調整方向，被守衛或長槍擊暈會<b>中斷集氣</b>。命中 BOSS <b>2 次</b>通關，落點都要撿回再射。</p>
+                </div>
+              </article>
+            </div>
+            <footer class="guide-foot">
+              <span><kbd>Esc</kbd> 暫停・設定</span>
+              <span><kbd>G</kbd> 格擋</span>
+              <span><kbd>Q</kbd> 按住集氣・集滿自動射擊</span>
+              <span><kbd>Space</kbd> 衝刺</span>
+            </footer>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= 暫停 ================= -->
+      <div id="pause-overlay" class="overlay pause-overlay hidden">
+        <div class="modal pause-modal" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+          <div class="modal-kicker">討伐暫停</div>
+          <h2 id="pause-title">整備時刻</h2>
+          <p class="modal-desc">深呼吸。深淵不會消失，但會等你回來。</p>
+
+          <div class="modal-settings">
+            <div class="setting-line">
+              <span class="setting-label"><svg class="ico"><use href="#i-mouse"/></svg> 行走滑鼠鍵</span>
+              <div class="segmented" data-setting-group="walk" role="group" aria-label="行走滑鼠鍵設定">
+                <button type="button" data-walk="0">左鍵行走</button>
+                <button type="button" data-walk="2">右鍵行走</button>
+              </div>
+            </div>
+            <div class="setting-line">
+              <span class="setting-label">音效</span>
+              <button type="button" id="pause-sound-toggle" class="toggle-btn">開啟</button>
+            </div>
+          </div>
+
+          <div class="controls-recap">
+            <span><kbd>按住左／右鍵</kbd> 移動</span>
+            <span><kbd>Space</kbd> 衝刺・6 秒冷卻</span>
+            <span><kbd>G</kbd> 格擋黃金手裡劍</span>
+            <span><kbd>Q</kbd> 按住集氣 1.2 秒・集滿自動射擊</span>
+          </div>
+          <p class="pause-tip">集氣時不能移動，但可移動滑鼠調整方向；被守衛或長槍擊暈會中斷集氣，需要重新按住 Q。</p>
+
+          <div class="modal-actions">
+            <button id="btn-resume" class="btn btn-primary" type="button">繼續討伐</button>
+            <button id="btn-pause-restart" class="btn btn-ghost" type="button">重新開始</button>
+            <button id="btn-pause-menu" class="btn btn-ghost" type="button">返回大廳</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= 結算 ================= -->
+      <div id="result-overlay" class="overlay result-overlay hidden">
+        <div class="result-rays" aria-hidden="true"></div>
+        <div class="result-content" role="dialog" aria-modal="true" aria-labelledby="result-title">
+          <div class="result-kicker" id="result-kicker">討伐成功</div>
+          <div class="result-sigil" id="result-sigil">
+            <svg class="ico"><use id="result-icon-use" href="#i-shield"/></svg>
+          </div>
+          <h2 id="result-title">深淵已封印</h2>
+          <p id="result-desc">深淵守望者 · 阿爾莫切 已被深淵壁壘擊碎。</p>
+
+          <div class="result-stats">
+            <div><small>討伐時間</small><strong id="stat-time">00:00.0</strong></div>
+            <div><small>盾擊命中</small><strong id="stat-hits">2 / 2</strong></div>
+            <div><small>手裡劍印記</small><strong id="stat-marks">0 / 5</strong></div>
+            <div><small>格擋次數</small><strong id="stat-blocks">0</strong></div>
+          </div>
+          <div class="result-best" id="result-best">最佳通關時間：—</div>
+
+          <div class="modal-actions">
+            <button id="btn-retry" class="btn btn-primary" type="button">重新挑戰</button>
+            <button id="btn-result-menu" class="btn btn-ghost" type="button">返回大廳</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/art.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
