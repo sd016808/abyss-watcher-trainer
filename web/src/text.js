@@ -8,15 +8,13 @@ export const FONTS = {
   mono: { key: 'mono', family: 'NotoSansTC', weight: 700 },
 };
 
-export async function loadFonts() {
-  const faces = [
-    new FontFace('NotoSansTC', 'url(assets/fonts/NotoSansTC-subset.ttf)', { weight: '100 900' }),
-    new FontFace('NotoSerifTC', 'url(assets/fonts/NotoSerifTC-subset.ttf)', { weight: '100 900' }),
-  ];
-  for (const f of faces) {
+export async function loadFonts(fetchBytes) {
+  const defs = [['NotoSansTC', 'assets/fonts/NotoSansTC-subset.woff2'], ['NotoSerifTC', 'assets/fonts/NotoSerifTC-subset.woff2']];
+  await Promise.all(defs.map(async ([family, url]) => {
+    const f = new FontFace(family, await fetchBytes(url), { weight: '100 900' });
     await f.load();
     document.fonts.add(f);
-  }
+  }));
 }
 
 const mctx = document.createElement('canvas').getContext('2d');

@@ -9,12 +9,28 @@
 <style>
   html, body { margin: 0; height: 100%; background: #030203; overflow: hidden; }
   canvas { display: block; outline: none; }
-  #boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-    color: #a48b62; font: 15px sans-serif; letter-spacing: 0.2em; }
+  #boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; color: #a48b62; font: 14px "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    transition: opacity 0.25s; z-index: 10; background: #030203; }
+  #boot .t1 { font-size: 13px; letter-spacing: 0.35em; color: #8f7954; }
+  #boot .t2 { font-size: 30px; font-weight: 700; letter-spacing: 0.12em; color: #e7c489; margin-bottom: 10px; }
+  #boot .bar { width: min(420px, 70vw); height: 8px; border: 1px solid rgba(215, 179, 114, 0.45);
+    border-radius: 2px; background: rgba(20, 14, 10, 0.9); overflow: hidden; }
+  #boot-fill { height: 100%; width: 0%; background: linear-gradient(#f6dda2, #d5aa64 60%, #9f7338);
+    transition: width 0.15s linear; }
+  #boot .bar.wait #boot-fill { width: 28% !important; transition: none; animation: boot-slide 1.2s ease-in-out infinite; }
+  @keyframes boot-slide { from { transform: translateX(-110%); } to { transform: translateX(370%); } }
+  #boot .row { width: min(420px, 70vw); display: flex; justify-content: space-between; font-size: 12px; color: #9b8a70; }
+  #boot-pct { font-variant-numeric: tabular-nums; color: #e7c489; }
 </style>
 </head>
 <body>
-<div id="boot">LOADING…</div>
+<div id="boot">
+  <div class="t1">第四幕：毀滅城堡</div>
+  <div class="t2">深淵守望者 阿爾莫切</div>
+  <div class="bar wait" id="boot-bar"><div id="boot-fill"></div></div>
+  <div class="row"><span id="boot-stage">載入程式…</span><span id="boot-pct">0%</span></div>
+</div>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

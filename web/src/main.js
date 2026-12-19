@@ -1,27 +1,27 @@
 // Entry: PixiJS application, layer setup, input mapping and the frame loop.
-import { Application, Assets, Container, Sprite } from 'pixi.js';
+import { Application, Container, Sprite, Texture } from 'pixi.js';
 import { Canvas, buildAtlas, rgba } from './gfx.js';
 import { loadFonts, textFrame, textCacheSize, FONTS } from './text.js';
 import { loadSfx, unlockAudio } from './audio.js';
 import { Game, W, H, WORLD_ZOOM } from './game.js';
 import { v2 } from './math.js';
+import { fetchBytes, fetchQuiet, fetchImage, setStage, bootDone, bootError } from './loader.js';
 import { draw_world, draw_guards, draw_screen_fx } from './world_draw.js';
 import { draw_hud, draw_cast_bar, draw_overlays } from './ui_draw.js';
 
 const params = new URLSearchParams(location.search);
 const flag = (k, d) => (params.has(k) ? params.get(k) : d);
 
-function loadImage(src) {
-  return new Promise((res, rej) => {
-    const im = new Image();
-    im.onload = () => res(im);
-    im.onerror = rej;
-    im.src = src;
-  });
-}
-
 async function boot() {
-  await Promise.all([loadFonts(), loadSfx()]);
+  // start every download at once (the bar counts their bytes), and set up the renderer meanwhile
+  setStage('下載素材', 0);
+  const images = {};
+  const downloads = Promise.all([
+    loadFonts(fetchBytes),
+    ...['bg_stage.webp', 'disc_white.png', 'disc_gold.png'].map(async (n) => {
+      images['assets/' + n] = await fetchImage('assets/' + n);
+    }),
+  ]);
   const app = new Application();
   const pref = flag('renderer', 'webgl') === 'webgpu' ? 'webgpu' : 'webgl';
   await app.init({
@@ -34,9 +34,12 @@ async function boot() {
     powerPreference: 'high-performance',
     hello: false,
   });
-  await buildAtlas(loadImage);
-  const bgTex = await Assets.load('assets/bg_stage.webp');
-  document.getElementById('boot')?.remove();
+  await downloads;
+  // sounds are not needed to show the menu: fetch them in the background once the rest is in
+  loadSfx(fetchQuiet).catch((e) => console.warn('sfx', e));
+  setStage('準備畫面', 0.4);
+  await buildAtlas(async (src) => images[src]);
+  const bgTex = Texture.from(images['assets/bg_stage.webp']);
   document.body.appendChild(app.canvas);
   app.stage.eventMode = 'none';
   app.stage.interactiveChildren = false;
@@ -157,6 +160,7 @@ async function boot() {
   const perfColor = rgba(0.6, 1, 0.7, 1);
 
   app.ticker.maxFPS = 0;
+  let firstFrame = true;
   app.ticker.add((tk) => {
     const dt = tk.deltaMS / 1000;
     const t0 = performance.now();
@@ -192,6 +196,11 @@ async function boot() {
     ovCv.end();
 
     textFrame();
+    if (firstFrame) {
+      firstFrame = false;
+      setStage('完成', 1);
+      requestAnimationFrame(() => requestAnimationFrame(bootDone));
+    }
     procAcc += performance.now() - t0;
 
     frameMs.push(tk.deltaMS);
@@ -227,6 +236,5 @@ async function boot() {
 
 boot().catch((e) => {
   console.error(e);
-  const el = document.getElementById('boot');
-  if (el) el.textContent = '載入失敗：' + (e && e.message ? e.message : e);
+  bootError(e && e.message ? e.message : String(e));
 });

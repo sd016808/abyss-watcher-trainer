@@ -105,7 +105,7 @@ godot --headless --path . -s res://tests/test_gameplay.gd   # exit code 0 = 全�
 
 ### 字型
 
-新增中文字串後，要重新執行 `python tools/subset_fonts.py`：它會掃描 `scripts/` 和 `web/src/` 用到的字，產生字型子集並同步到 `web/public/assets/fonts/`，否則會缺字。
+新增中文字串後，要重新執行 `python tools/subset_fonts.py`：它會掃描 `scripts/` 和 `web/src/` 用到的字，產生字型子集（Godot 用 TTF、網頁版用 WOFF2，需要 `pip install fonttools brotli`），否則會缺字。
 
 ---
 
@@ -119,7 +119,7 @@ Godot 的網頁匯出（WebGL2 相容模式、wasm 單執行緒）在這種大�
 | 最慢一幀 | 50–64 ms | 約 18 ms |
 | 每幀 draw call | 186–202 | 14 |
 | 不鎖幀 fps | 約 57 | 約 536 |
-| 首次下載 | 約 34 MB | 約 2.2 MB |
+| 首次下載 | 約 34 MB | 約 1.4 MB（其中約 0.9 MB 載完即可開玩，音效在背景載入） |
 
 幀率跟隨螢幕更新率（60／144／240 Hz 都可以）。
 

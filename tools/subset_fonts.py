@@ -1,7 +1,7 @@
 """Regenerate the bundled CJK font subsets from the characters used in scripts/ and web/src/.
-The result is written to assets/fonts/ (Godot) and copied to web/public/assets/fonts/ (PixiJS).
+The result is written to assets/fonts/ (Godot, TTF) and web/public/assets/fonts/ (PixiJS, WOFF2).
 Run after adding new Chinese text:  python tools/subset_fonts.py
-Needs fonttools (pip install fonttools) and Noto Sans/Serif TC variable fonts."""
+Needs fonttools and brotli (pip install fonttools brotli) and Noto Sans/Serif TC variable fonts."""
 import glob, io, os, shutil, subprocess, tempfile
 SRC = {"NotoSansTC-subset.ttf": r"C:/Windows/Fonts/NotoSansTC-VF.ttf",
        "NotoSerifTC-subset.ttf": r"C:/Windows/Fonts/NotoSerifTC-VF.ttf"}
@@ -19,6 +19,12 @@ for out, src in SRC.items():
 os.unlink(t.name)
 web_fonts = os.path.join(root, "web", "public", "assets", "fonts")
 os.makedirs(web_fonts, exist_ok=True)
+# the web version gets WOFF2 (brotli-compressed, much smaller to download); needs `pip install brotli`
 for out in SRC:
-    shutil.copyfile(os.path.join(root, "assets", "fonts", out), os.path.join(web_fonts, out))
-print("subset %d chars" % len(chars))
+    subprocess.check_call(["pyftsubset", os.path.join(root, "assets", "fonts", out), "--unicodes=*",
+                           "--layout-features=*", "--flavor=woff2",
+                           "--output-file=" + os.path.join(web_fonts, out.replace(".ttf", ".woff2"))])
+    stale = os.path.join(web_fonts, out)
+    if os.path.exists(stale):
+        os.remove(stale)
+print("web fonts: %s" % ", ".join(sorted(os.listdir(web_fonts))))

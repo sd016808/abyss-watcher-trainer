@@ -8,15 +8,13 @@ let master = null;
 const buffers = {};
 const voices = {};
 
-export async function loadSfx() {
+export async function loadSfx(fetchBytes) {
   ctx = new (window.AudioContext || window.webkitAudioContext)();
   master = ctx.createGain();
   master.connect(ctx.destination);
   await Promise.all(NAMES.map(async (nm) => {
     try {
-      const res = await fetch(`assets/sfx/${nm}.wav`);
-      if (!res.ok) return;
-      buffers[nm] = await ctx.decodeAudioData(await res.arrayBuffer());
+      buffers[nm] = await ctx.decodeAudioData(await fetchBytes(`assets/sfx/${nm}.wav`));
       voices[nm] = [];
     } catch (e) {
       /* missing sound: stay silent */
