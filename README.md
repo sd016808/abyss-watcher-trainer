@@ -1,12 +1,11 @@
-# 深淵守望者 阿爾莫切 — 盾牌機制練習器（原始碼）
+# 深淵守望者 阿爾莫切 — 盾牌機制練習器
 
 非官方的粉絲練習小遊戲，用來熟悉「第四幕：毀滅城堡」深淵守望者的**黃金手裡劍格擋、撿盾、集氣射擊與長槍閃避**機制。
 
 **▶ 直接在瀏覽器玩：** https://sd016808.github.io/abyss-watcher-trainer/
 
-**⬇ Windows 免安裝版：** 到 [Releases](https://github.com/sd016808/abyss-watcher-trainer-src/releases/latest) 下載 zip，解壓後執行 `AbyssWatcherTrainer.exe`。
+**⬇ Windows 免安裝版：** 到 [Releases](https://github.com/sd016808/abyss-watcher-trainer/releases/latest) 下載 zip，解壓後執行 `AbyssWatcherTrainer.exe`。
 
-（網頁版發佈用 repo：[sd016808/abyss-watcher-trainer](https://github.com/sd016808/abyss-watcher-trainer)）
 
 ![戰鬥畫面](docs/images/fight.jpg)
 
@@ -72,6 +71,8 @@ HANDOFF.md    詳細的設計筆記與數值說明
 所有美術都是程式即時繪製的向量圖形，加上少量自製圖片，**不含原作的任何美術、音樂或模型素材**。
 
 ### 建置網頁版
+
+push 到 `main` 且有改到 `web/` 時，GitHub Actions（`.github/workflows/pages.yml`）會自動建置並部署到 GitHub Pages。本機開發：
 
 ```bash
 cd web
