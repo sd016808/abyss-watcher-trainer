@@ -4,7 +4,12 @@
 
 **▶ 直接在瀏覽器玩：** https://sd016808.github.io/abyss-watcher-trainer/
 
+**原始碼：** https://github.com/sd016808/abyss-watcher-trainer-src （Godot 桌面版 + PixiJS 網頁版，含建置說明）
+
 **Windows 版（免安裝）：** 到 [Releases](https://github.com/sd016808/abyss-watcher-trainer/releases) 下載 zip，解壓後執行 `AbyssWatcherTrainer.exe`。
+
+
+![戰鬥畫面](https://raw.githubusercontent.com/sd016808/abyss-watcher-trainer-src/main/docs/images/fight.jpg)
 
 建議使用電腦版 Chrome / Edge / Firefox，需要滑鼠與鍵盤。
 
