@@ -21,6 +21,6 @@
 
 ## 聲明
 本專案為非官方粉絲作品，與遊戲開發商及營運商無關，不含原作的美術、音樂或模型素材。
-使用 Godot Engine 製作（MIT License）。
+網頁版以 PixiJS（WebGL / WebGPU，MIT License）製作；Windows 版以 Godot Engine（MIT License）製作。
 
 字型：Noto Sans TC、Noto Serif TC（SIL Open Font License 1.1），已依遊戲使用字元做子集化。
