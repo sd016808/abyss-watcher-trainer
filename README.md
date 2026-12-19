@@ -84,7 +84,7 @@ npx vite build       # 輸出到 build/web-pixi/
 用 Godot 4.8 開啟專案根目錄，執行或匯出 Windows 版。測試：
 
 ```bash
-godot --headless --script tests/test_gameplay.gd
+godot --headless --path . -s res://tests/test_gameplay.gd   # exit code 0 = 全過
 ```
 
 ### 字型
