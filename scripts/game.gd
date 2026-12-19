@@ -98,6 +98,10 @@ const SPEAR_SPACING := 146.0
 
 const PATTERNS := ["fan", "ring", "spiral"]
 
+# endless mode: after the first hit the boss stays in phase 2 and speeds up a little per hit
+const ENDLESS_MAX_LV := 8
+const ENDLESS_STEP := 0.05
+
 const CFG := {
 	1: {
 		"boss_speed": 150.0, "throw_every": 7.0, "disc_speed": 210.0,
@@ -184,6 +188,9 @@ var result_time = 0.0
 var walk_button = MOUSE_BUTTON_LEFT
 var muted = false
 var infinite_life = false
+var endless = false
+var _endless_cfg: Dictionary = {}
+var best_endless = 0
 var boss_touch_cd = 0.0
 var best_time = -1.0
 var best_clears = 0
@@ -316,6 +323,7 @@ func _load_save() -> void:
 		infinite_life = bool(cf.get_value("settings", "infinite_life", false))
 		best_time = float(cf.get_value("best", "time", -1.0))
 		best_clears = int(cf.get_value("best", "clears", 0))
+		best_endless = int(cf.get_value("best", "endless", 0))
 	if walk_button != MOUSE_BUTTON_LEFT and walk_button != MOUSE_BUTTON_RIGHT:
 		walk_button = MOUSE_BUTTON_LEFT
 
@@ -327,6 +335,7 @@ func _save_progress() -> void:
 	cf.set_value("settings", "infinite_life", infinite_life)
 	cf.set_value("best", "time", best_time)
 	cf.set_value("best", "clears", best_clears)
+	cf.set_value("best", "endless", best_endless)
 	cf.save(SAVE_PATH)
 
 
@@ -477,6 +486,7 @@ func reset_run() -> void:
 	dust_acc = 0.0
 	trail_acc = 0.0
 	gold_lane_trail = []
+	_endless_cfg = {}
 	clear_callout()
 
 
@@ -519,7 +529,37 @@ func ray_arena_exit(origin: Vector2, dir: Vector2, pad: float = 0.0) -> float:
 
 
 func get_cfg() -> Dictionary:
+	if not _endless_cfg.is_empty():
+		return _endless_cfg
 	return CFG[2] if int(boss.phase) == 2 else CFG[1]
+
+
+func endless_level() -> int:
+	return mini(maxi(0, int(stats.hits) - 1), ENDLESS_MAX_LV)
+
+
+func _update_endless_cfg() -> void:
+	var lv: int = endless_level() if endless else 0
+	if lv <= 0:
+		_endless_cfg = {}
+		return
+	var f: float = 1.0 + ENDLESS_STEP * lv
+	var h: float = 1.0 + ENDLESS_STEP * 0.5 * lv
+	var b: Dictionary = CFG[2]
+	var c: Dictionary = b.duplicate()
+	c.boss_speed = float(b.boss_speed) * f
+	c.spin_speed = float(b.spin_speed) * f
+	c.spin_bullet_speed = float(b.spin_bullet_speed) * h
+	c.boss_attack_cd = float(b.boss_attack_cd) / f
+	c.guard_windup = float(b.guard_windup) / h
+	c.spear_min = float(b.spear_min) / f
+	c.spear_max = float(b.spear_max) / f
+	_endless_cfg = c
+
+
+# infinite life is a practice aid; it does not apply to endless runs
+func lives_infinite() -> bool:
+	return infinite_life and not endless
 
 
 func boss_hit_radius() -> float:
@@ -555,7 +595,7 @@ func toggle_infinite_life() -> void:
 func _hp_depleted() -> bool:
 	if int(player.marks) < 5:
 		return false
-	if infinite_life:
+	if lives_infinite():
 		player.marks = 0
 		add_text("無限生命・生命回滿", player.x, player.y - 104.0, Color("9fe3c8"), 15.0, 1.2)
 		return false
@@ -619,8 +659,9 @@ func _enter_menu() -> void:
 	_seed_ambient(24)
 
 
-func _start_game() -> void:
+func _start_game(is_endless: bool = false) -> void:
 	reset_run()
+	endless = is_endless
 	state = "playing"
 	clock = 0.0
 	boss.throw_cd = float(CFG[1].boss_first_cd)
@@ -631,7 +672,10 @@ func _start_game() -> void:
 	_set_cursor(true)
 	click_rects.clear()
 	_seed_ambient(20)
-	show_callout("討伐開始！BOSS 會在場內反彈移動 — 等白盾分裂，格擋撞牆變金的手裡劍取得盾牌", "gold", 3.6)
+	if is_endless:
+		show_callout("無盡挑戰開始！盾擊不會封印 BOSS — 能命中幾次都沒倒下？每次命中後 BOSS 會更快", "violet", 4.2)
+	else:
+		show_callout("討伐開始！BOSS 會在場內反彈移動 — 等白盾分裂，格擋撞牆變金的手裡劍取得盾牌", "gold", 3.6)
 	sfx("charge_ready", -9.0)
 
 
@@ -703,9 +747,15 @@ func _handle_click(pos: Vector2) -> void:
 
 func _on_button(id: String) -> void:
 	match id:
-		"start", "retry", "pause_restart":
+		"start":
 			sfx("click")
-			_start_game()
+			_start_game(false)
+		"start_endless":
+			sfx("click")
+			_start_game(true)
+		"retry", "pause_restart":
+			sfx("click")
+			_start_game(endless)
 		"resume":
 			_resume_game()
 		"pause_menu", "result_menu":
@@ -753,7 +803,7 @@ func _handle_key(event: InputEventKey) -> void:
 	elif event.pressed and not event.echo and (code == KEY_ENTER or code == KEY_KP_ENTER):
 		if state == "menu" or state == "over":
 			sfx("click")
-			_start_game()
+			_start_game(state == "over" and endless)
 			get_viewport().set_input_as_handled()
 		elif state == "paused":
 			_resume_game()
@@ -1862,7 +1912,7 @@ func _check_boss_contact() -> void:
 		return
 	var d = Vector2(player.x, player.y) - Vector2(boss.x, boss.y)
 	if d.length() < boss_hit_radius() + PLAYER_R - 3.0:
-		if infinite_life:
+		if lives_infinite():
 			# practice mode: push the player out instead of ending the run
 			var n: Vector2 = d.normalized() if d.length() > 0.01 else Vector2.RIGHT
 			var out: Vector2 = Vector2(boss.x, boss.y) + n * (boss_hit_radius() + PLAYER_R + 6.0)
@@ -2119,7 +2169,7 @@ func _land_shield_at(pos: Vector2, cause: String) -> void:
 	spawn_burst(pos.x, pos.y, 16, {"colors": [PAL.gold, PAL.gold_hi], "speed": [50.0, 220.0], "size": [1.2, 3.0], "life": [0.22, 0.5], "drag": 2.0})
 	add_text("盾牌撞牆落地！" if cause == "wall" else "盾牌掉落！", pos.x, pos.y - 46.0, Color("ffe7a6"), 15.0)
 	if cause == "wall":
-		if int(stats.hits) > 0:
+		if int(stats.hits) > 0 and not endless:
 			show_callout("盾牌撞牆落地了！走過去按 G 撿回，再射最後一擊", "amber", 3.0)
 		else:
 			show_callout("盾牌撞牆落地了！走過去按 G 撿回再射", "amber", 3.0)
@@ -2227,9 +2277,11 @@ func _handle_shield_boss_hit(dir: Vector2) -> void:
 	var geom_r = boss_hit_radius() + 4.0
 	var bpos = Vector2(b.x, b.y)
 	var hit_pos = bpos - dir * geom_r
-	b.hp = max(0, int(b.hp) - 1)
 	stats.hits = int(stats.hits) + 1
+	if not endless:
+		b.hp = max(0, int(b.hp) - 1)
 	var final: bool = int(b.hp) <= 0
+	_update_endless_cfg()
 	_clear_field_for_boss_hit()
 
 	if final:
@@ -2286,10 +2338,16 @@ func _handle_shield_boss_hit(dir: Vector2) -> void:
 	flash_white = max(flash_white, 0.14)
 	sfx("boss_hit")
 	_big_boss_hit_fx(hit_pos, false)
-	add_text("盾擊命中！", b.x, b.y - 130.0, Color("fff0bc"), 22.0, 1.4, -26.0, true)
+	add_text("盾擊命中 ×%d！" % int(stats.hits) if endless else "盾擊命中！", b.x, b.y - 130.0, Color("fff0bc"), 22.0, 1.4, -26.0, true)
 	add_text("BOSS 原地失衡 %.1f 秒" % BOSS_STAGGER_TIME, b.x, b.y - 100.0, Color("ffe7a6"), 16.0, 1.5, -18.0)
 	add_text("盾牌掉落 — 撿回再射！", hit_pos.x, hit_pos.y - 48.0, Color("ffe7a6"), 15.0, 1.4, -24.0)
-	show_callout("盾擊命中！BOSS 原地失衡 %.1f 秒 — 盾牌掉在命中點，按 G 撿回再射最後一擊" % BOSS_STAGGER_TIME, "gold", 4.2)
+	if endless:
+		var lv: int = endless_level()
+		var tail: String = "BOSS 進入第二階段" if int(stats.hits) == 1 else ("BOSS 已達最高速度" if lv >= ENDLESS_MAX_LV else "BOSS 加速（Lv.%d）" % lv)
+		var rec: String = "・刷新紀錄！" if best_endless > 0 and int(stats.hits) > best_endless else ""
+		show_callout("第 %d 次命中%s — %s，撿回盾牌繼續" % [int(stats.hits), rec, tail], "violet", 3.6)
+	else:
+		show_callout("盾擊命中！BOSS 原地失衡 %.1f 秒 — 盾牌掉在命中點，按 G 撿回再射最後一擊" % BOSS_STAGGER_TIME, "gold", 4.2)
 
 
 # ===========================================================================
@@ -2382,6 +2440,11 @@ func _update_ending(dt: float) -> void:
 
 
 func _result_desc(kind: String, cause: String) -> String:
+	if kind == "endless":
+		var n: int = int(stats.hits)
+		var head: String = "還沒能用盾牌擊中 BOSS 就倒下了。" if n == 0 else "你以深淵壁壘擊中了守望者 %d 次，最終仍被深淵吞沒。" % n
+		var tail: String = "最後是正面撞上了 BOSS — 撿盾時別貼太近。" if cause == "boss" else "生命耗盡 — BOSS 越來越快，記得保留衝刺閃避。"
+		return head + "\n" + tail
 	if kind == "victory":
 		return "深淵守望者・阿爾莫切 被深淵壁壘接連命中兩次，護甲盡碎。\n毀滅城堡的祭壇，終於回歸寂靜。"
 	if cause == "boss":
@@ -2399,7 +2462,14 @@ func _finalize_result(kind: String, cause: String) -> void:
 	result_cause = cause
 	result_time = elapsed
 	result_is_new = false
-	if kind == "victory" and infinite_life:
+	if endless:
+		result_kind = "endless"
+		if int(stats.hits) > best_endless:
+			best_endless = int(stats.hits)
+			result_is_new = int(stats.hits) > 0
+			_save_progress()
+		result_best_text = "無盡模式最佳紀錄：%d 次%s" % [best_endless, "（新紀錄！）" if result_is_new else ""]
+	elif kind == "victory" and infinite_life:
 		result_best_text = "無限生命模式不列入最佳紀錄"
 	elif kind == "victory":
 		if best_time < 0.0 or elapsed < best_time:

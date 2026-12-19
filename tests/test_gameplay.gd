@@ -353,5 +353,41 @@ func _initialize() -> void:
 	step(2.0)
 	check(g.state != "playing", "normal mode still ends at 0 HP (state=%s)" % g.state)
 
+	print("[endless mode]")
+	var saved_best_endless = g.best_endless
+	g._start_game(true)
+	g.boss.throw_cd = 999.0
+	g.spear_timer = 999.0
+	g.gold.cooldown = 999.0
+	g.test_mouse = Vector2(800, 422)
+	check(g.endless and g.state == "playing", "endless run starts")
+	var base_speed = float(g.get_cfg().boss_speed)
+	for k in range(10):
+		g.shield.state = "flying"
+		g._handle_shield_boss_hit(Vector2.RIGHT)
+		step(0.05)
+	check(g.state == "playing" and int(g.stats.hits) == 10, "boss survives 10 shield hits in endless (state=%s hits=%d)" % [g.state, int(g.stats.hits)])
+	check(int(g.boss.phase) == 2, "endless boss enters phase 2")
+	check(g.endless_level() == g.ENDLESS_MAX_LV, "speed level caps at %d" % g.ENDLESS_MAX_LV)
+	check(float(g.get_cfg().boss_speed) > float(g.CFG[2].boss_speed) * 1.39 and float(g.get_cfg().boss_speed) > base_speed, "boss speeds up per hit (%.0f)" % float(g.get_cfg().boss_speed))
+	g.infinite_life = true
+	g.player.marks = 4
+	g._add_npc_mark("guard")
+	step(2.0)
+	check(g.state == "over" and g.result_kind == "endless", "infinite life does not apply in endless; run ends (state=%s kind=%s)" % [g.state, g.result_kind])
+	g.infinite_life = false
+	check(int(g.best_endless) >= 10, "endless best recorded (%d)" % int(g.best_endless))
+	g._on_button("retry")
+	check(g.endless and int(g.stats.hits) == 0 and g.get_cfg() == g.CFG[1], "retry restarts endless with base difficulty")
+	g._start_game(false)
+	check(not g.endless, "standard start leaves endless mode")
+	g.shield.state = "flying"
+	g._handle_shield_boss_hit(Vector2.RIGHT)
+	g.shield.state = "flying"
+	g._handle_shield_boss_hit(Vector2.RIGHT)
+	check(g.state == "ending" and g.ending_kind == "victory", "standard mode still ends after 2 hits")
+	g.best_endless = saved_best_endless
+	g._save_progress()
+
 	print("\nRESULT: %d passed, %d failed" % [passes, fails])
 	quit(1 if fails > 0 else 0)

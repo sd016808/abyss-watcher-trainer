@@ -77,6 +77,10 @@ export const SPEAR_SPACING = 146;
 
 const PATTERNS = ['fan', 'ring', 'spiral'];
 
+// endless mode: after the first hit the boss stays in phase 2 and speeds up a little per hit
+export const ENDLESS_MAX_LV = 8;
+const ENDLESS_STEP = 0.05;
+
 const CFG = {
   1: {
     boss_speed: 150, throw_every: 7, disc_speed: 210,
@@ -165,6 +169,9 @@ export class Game {
     this.walk_button = MOUSE_LEFT;
     this.muted = false;
     this.infinite_life = false;
+    this.endless = false;
+    this._endless_cfg = null;
+    this.best_endless = 0;
     this.boss_touch_cd = 0;
     this.best_time = -1;
     this.best_clears = 0;
@@ -194,6 +201,7 @@ export class Game {
       this.infinite_life = !!d.infinite_life;
       this.best_time = typeof d.best_time === 'number' ? d.best_time : -1;
       this.best_clears = d.best_clears | 0;
+      this.best_endless = d.best_endless | 0;
     } catch (e) {
       /* first visit or blocked storage */
     }
@@ -202,7 +210,7 @@ export class Game {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         walk_button: this.walk_button, muted: this.muted, infinite_life: this.infinite_life,
-        best_time: this.best_time, best_clears: this.best_clears,
+        best_time: this.best_time, best_clears: this.best_clears, best_endless: this.best_endless,
       }));
     } catch (e) {
       /* storage unavailable */
@@ -312,6 +320,7 @@ export class Game {
     this.dust_acc = 0;
     this.trail_acc = 0;
     this.gold_lane_trail = [];
+    this._endless_cfg = null;
     this.clear_callout();
   }
 
@@ -344,7 +353,30 @@ export class Game {
     return t;
   }
   get_cfg() {
+    if (this._endless_cfg) return this._endless_cfg;
     return this.boss.phase === 2 ? CFG[2] : CFG[1];
+  }
+  endless_level() {
+    return Math.min(Math.max(0, this.stats.hits - 1), ENDLESS_MAX_LV);
+  }
+  _update_endless_cfg() {
+    const lv = this.endless ? this.endless_level() : 0;
+    if (lv <= 0) {
+      this._endless_cfg = null;
+      return;
+    }
+    const f = 1 + ENDLESS_STEP * lv;
+    const h = 1 + ENDLESS_STEP * 0.5 * lv;
+    const b = CFG[2];
+    this._endless_cfg = Object.assign({}, b, {
+      boss_speed: b.boss_speed * f, spin_speed: b.spin_speed * f, spin_bullet_speed: b.spin_bullet_speed * h,
+      boss_attack_cd: b.boss_attack_cd / f, guard_windup: b.guard_windup / h,
+      spear_min: b.spear_min / f, spear_max: b.spear_max / f,
+    });
+  }
+  // infinite life is a practice aid; it does not apply to endless runs
+  lives_infinite() {
+    return this.infinite_life && !this.endless;
   }
   boss_hit_radius() {
     return this.boss.state === 'stagger' || this.boss.state === 'dying' ? BOSS_R : BOSS_R_SPIN;
@@ -371,7 +403,7 @@ export class Game {
   }
   _hp_depleted() {
     if (this.player.marks < 5) return false;
-    if (this.infinite_life) {
+    if (this.lives_infinite()) {
       this.player.marks = 0;
       this.add_text('無限生命・生命回滿', this.player.x, this.player.y - 104, C('9fe3c8'), 15, 1.2);
       return false;
@@ -429,8 +461,9 @@ export class Game {
     this.click_rects = {};
     this._seed_ambient(24);
   }
-  _start_game() {
+  _start_game(endless = false) {
     this.reset_run();
+    this.endless = endless;
     this.state = 'playing';
     this.clock = 0;
     this.boss.throw_cd = CFG[1].boss_first_cd;
@@ -441,7 +474,8 @@ export class Game {
     this._set_cursor(true);
     this.click_rects = {};
     this._seed_ambient(20);
-    this.show_callout('討伐開始！BOSS 會在場內反彈移動 — 等白盾分裂，格擋撞牆變金的手裡劍取得盾牌', 'gold', 3.6);
+    if (endless) this.show_callout('無盡挑戰開始！盾擊不會封印 BOSS — 能命中幾次都沒倒下？每次命中後 BOSS 會更快', 'violet', 4.2);
+    else this.show_callout('討伐開始！BOSS 會在場內反彈移動 — 等白盾分裂，格擋撞牆變金的手裡劍取得盾牌', 'gold', 3.6);
     this.sfx('charge_ready', -9);
   }
   _pause_game() {
@@ -500,10 +534,17 @@ export class Game {
   _on_button(id) {
     switch (id) {
       case 'start':
+        this.sfx('click');
+        this._start_game(false);
+        break;
+      case 'start_endless':
+        this.sfx('click');
+        this._start_game(true);
+        break;
       case 'retry':
       case 'pause_restart':
         this.sfx('click');
-        this._start_game();
+        this._start_game(this.endless);
         break;
       case 'resume':
         this._resume_game();
@@ -556,7 +597,7 @@ export class Game {
     } else if (pressed && !repeat && (code === 'Enter' || code === 'NumpadEnter')) {
       if (this.state === 'menu' || this.state === 'over') {
         this.sfx('click');
-        this._start_game();
+        this._start_game(this.state === 'over' && this.endless);
         return true;
       }
       if (this.state === 'paused') {
@@ -1411,7 +1452,7 @@ export class Game {
     const p = this.player;
     const d = v2(p.x - this.boss.x, p.y - this.boss.y);
     if (d.len() < this.boss_hit_radius() + PLAYER_R - 3) {
-      if (this.infinite_life) {
+      if (this.lives_infinite()) {
         const n = d.len() > 0.01 ? d.norm() : v2(1, 0);
         let out = v2(this.boss.x, this.boss.y).add(n.mul(this.boss_hit_radius() + PLAYER_R + 6));
         out = this.clamp_to_rect_local(out, PLAYER_R + 2);
@@ -1651,7 +1692,7 @@ export class Game {
     this.spawn_burst(pos.x, pos.y, 16, { colors: [PAL.gold, PAL.gold_hi], speed: [50, 220], size: [1.2, 3.0], life: [0.22, 0.5], drag: 2.0 });
     this.add_text(cause === 'wall' ? '盾牌撞牆落地！' : '盾牌掉落！', pos.x, pos.y - 46, C('ffe7a6'), 15);
     if (cause === 'wall') {
-      if (this.stats.hits > 0) this.show_callout('盾牌撞牆落地了！走過去按 G 撿回，再射最後一擊', 'amber', 3.0);
+      if (this.stats.hits > 0 && !this.endless) this.show_callout('盾牌撞牆落地了！走過去按 G 撿回，再射最後一擊', 'amber', 3.0);
       else this.show_callout('盾牌撞牆落地了！走過去按 G 撿回再射', 'amber', 3.0);
     }
   }
@@ -1753,9 +1794,10 @@ export class Game {
     const geom_r = this.boss_hit_radius() + 4;
     const bpos = v2(b.x, b.y);
     let hit_pos = bpos.sub(dir.mul(geom_r));
-    b.hp = Math.max(0, b.hp - 1);
     this.stats.hits++;
+    if (!this.endless) b.hp = Math.max(0, b.hp - 1);
     const final = b.hp <= 0;
+    this._update_endless_cfg();
     this._clear_field_for_boss_hit();
     if (final) {
       s.state = 'none';
@@ -1808,10 +1850,17 @@ export class Game {
     this.flash_white = Math.max(this.flash_white, 0.14);
     this.sfx('boss_hit');
     this._big_boss_hit_fx(hit_pos, false);
-    this.add_text('盾擊命中！', b.x, b.y - 130, C('fff0bc'), 22, 1.4, -26, true);
+    this.add_text(this.endless ? `盾擊命中 ×${this.stats.hits}！` : '盾擊命中！', b.x, b.y - 130, C('fff0bc'), 22, 1.4, -26, true);
     this.add_text(`BOSS 原地失衡 ${BOSS_STAGGER_TIME.toFixed(1)} 秒`, b.x, b.y - 100, C('ffe7a6'), 16, 1.5, -18);
     this.add_text('盾牌掉落 — 撿回再射！', hit_pos.x, hit_pos.y - 48, C('ffe7a6'), 15, 1.4, -24);
-    this.show_callout(`盾擊命中！BOSS 原地失衡 ${BOSS_STAGGER_TIME.toFixed(1)} 秒 — 盾牌掉在命中點，按 G 撿回再射最後一擊`, 'gold', 4.2);
+    if (this.endless) {
+      const lv = this.endless_level();
+      const tail = this.stats.hits === 1 ? 'BOSS 進入第二階段' : lv >= ENDLESS_MAX_LV ? 'BOSS 已達最高速度' : `BOSS 加速（Lv.${lv}）`;
+      const rec = this.best_endless > 0 && this.stats.hits > this.best_endless ? '・刷新紀錄！' : '';
+      this.show_callout(`第 ${this.stats.hits} 次命中${rec} — ${tail}，撿回盾牌繼續`, 'violet', 3.6);
+    } else {
+      this.show_callout(`盾擊命中！BOSS 原地失衡 ${BOSS_STAGGER_TIME.toFixed(1)} 秒 — 盾牌掉在命中點，按 G 撿回再射最後一擊`, 'gold', 4.2);
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -1901,6 +1950,12 @@ export class Game {
     }
   }
   _result_desc(kind, cause) {
+    if (kind === 'endless') {
+      const n = this.stats.hits;
+      const head = n === 0 ? '還沒能用盾牌擊中 BOSS 就倒下了。' : `你以深淵壁壘擊中了守望者 ${n} 次，最終仍被深淵吞沒。`;
+      const tail = cause === 'boss' ? '最後是正面撞上了 BOSS — 撿盾時別貼太近。' : '生命耗盡 — BOSS 越來越快，記得保留衝刺閃避。';
+      return head + '\n' + tail;
+    }
     if (kind === 'victory') return '深淵守望者・阿爾莫切 被深淵壁壘接連命中兩次，護甲盡碎。\n毀滅城堡的祭壇，終於回歸寂靜。';
     if (cause === 'boss') return '你正面撞上了深淵守望者。那一瞬間，連祈禱都來不及。\n下次記得：再怎麼急著撿盾，也別貼近 BOSS。';
     if (cause === 'shuriken') return '生命耗盡，深淵吞沒了你的身影。\n手裡劍、守衛的戳刺與長槍各扣 1 格生命 — 血少時更要拉開距離。';
@@ -1914,7 +1969,15 @@ export class Game {
     this.result_cause = cause;
     this.result_time = this.elapsed;
     this.result_is_new = false;
-    if (kind === 'victory' && this.infinite_life) {
+    if (this.endless) {
+      this.result_kind = 'endless';
+      if (this.stats.hits > this.best_endless) {
+        this.best_endless = this.stats.hits;
+        this.result_is_new = this.stats.hits > 0;
+        this._save_progress();
+      }
+      this.result_best_text = `無盡模式最佳紀錄：${this.best_endless} 次${this.result_is_new ? '（新紀錄！）' : ''}`;
+    } else if (kind === 'victory' && this.infinite_life) {
       this.result_best_text = '無限生命模式不列入最佳紀錄';
     } else if (kind === 'victory') {
       if (this.best_time < 0 || this.elapsed < this.best_time) {

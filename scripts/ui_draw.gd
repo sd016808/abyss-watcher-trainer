@@ -237,6 +237,28 @@ static func key_icon_dark(cv: CanvasItem, c: Vector2, s: float) -> void:
 	diamond(cv, c, s * 0.3, s * 0.42, Color(0.93, 0.78, 0.5, 0.9))
 
 
+static func endless_button(cv: CanvasItem, g, id: String, rect: Rect2) -> void:
+	g.click_rects[id] = rect
+	var hov = rect.has_point(g.mouse_pos)
+	var press = hov and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var r = Rect2(rect.position + (Vector2(0, 1.5) if press else Vector2.ZERO), rect.size)
+	if hov:
+		cv.draw_rect(Rect2(r.position.x - 4.0, r.position.y - 4.0, r.size.x + 8.0, r.size.y + 8.0), Color(0.7, 0.5, 0.95, 0.12))
+	sb(cv, r, Color(0.2, 0.12, 0.28, 0.97) if hov else Color(0.13, 0.08, 0.19, 0.95), Color("e2c6ff") if hov else Color(0.78, 0.6, 0.95, 0.7), 2, 4)
+	cv.draw_rect(Rect2(r.position.x + 2.0, r.position.y + 2.0, r.size.x - 4.0, (r.size.y - 4.0) * 0.45), Color(0.75, 0.55, 1.0, 0.16 if hov else 0.1))
+	var label = "無盡挑戰"
+	var fs = 18.0
+	var tw: float = g.font_bold.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs)).x
+	var iw = 30.0
+	var tx = r.position.x + (r.size.x - tw - iw) * 0.5
+	tl(cv, g.font_bold, label, tx, r.position.y + r.size.y * 0.5 - 0.5, fs, Color("fbf0ff") if hov else Color("ead6ff"))
+	# infinity sign
+	var c = Vector2(tx + tw + iw * 0.5 + 2.0, r.position.y + r.size.y * 0.5)
+	var ic = Color("f3e6ff") if hov else Color("cfa8f5")
+	cv.draw_arc(c + Vector2(-5, 0), 4.6, 0.0, TAU, 18, ic, 2.0, true)
+	cv.draw_arc(c + Vector2(5, 0), 4.6, 0.0, TAU, 18, ic, 2.0, true)
+
+
 static func ghost_button(cv: CanvasItem, g, id: String, rect: Rect2, label: String, fs: float = 14.0) -> void:
 	g.click_rects[id] = rect
 	var hov = rect.has_point(g.mouse_pos)
@@ -333,7 +355,9 @@ static func _draw_plaque(cv: CanvasItem, g) -> void:
 	cv.draw_line(Vector2(27, 62), Vector2(241, 62), Color(0.84, 0.71, 0.46, 0.18), 1.0)
 	tl(cv, g.font_ui, "討伐時間", 27, 78.0, 9.0, Color("93856f"))
 	tl(cv, g.font_mono, g.format_time(g.elapsed) if g.state != "menu" else "00:00.0", 72, 77.5, 13.5, Color("ecd8b2"))
-	if g.infinite_life:
+	if g.endless:
+		t_right(cv, g.font_bold, "無盡挑戰", 241, 26.0, 9.5, Color("c9a2f0"))
+	elif g.infinite_life:
 		t_right(cv, g.font_bold, "無限生命", 241, 26.0, 9.5, Color("9fe3c8"))
 	var ph_txt = "第二階段" if int(g.boss.phase) == 2 else "第一階段"
 	t_right(cv, g.font_bold, ph_txt, 241, 77.5, 11.5, Color("ff9a86") if int(g.boss.phase) == 2 else Color("9fd4db"))
@@ -367,10 +391,15 @@ static func _draw_boss_bar(cv: CanvasItem, g) -> void:
 	nx += tl(cv, g.font_bold, "深淵守望者 ", nx, 23.0, 14.5, Color("e5cfa6"))
 	nx += tl(cv, g.font_bold, "阿爾莫切", nx, 23.0, 15.0, Color("fff3d8"))
 	tl(cv, g.font_ui, "Lv.60 最終首領", nx + 8.0, 23.5, 10.0, Color(0.85, 0.77, 0.65, 0.62))
-	var hits_txt = "剩餘"
-	var rem_w = t_right(cv, g.font_mono, "%d" % int(b.hp), 1148, 23.0, 19.0, Color("ffe3a3"))
-	t_right(cv, g.font_ui, "擊", 1148, 23.5, 11.5, Color("c7ad81"))
-	t_right(cv, g.font_ui, hits_txt, 1148 - rem_w - 13.0, 23.5, 11.5, Color("c7ad81"))
+	if g.endless:
+		var unit_w: float = t_right(cv, g.font_ui, "次", 1148, 23.5, 11.5, Color("c7ad81"))
+		var n_w: float = t_right(cv, g.font_mono, "%d" % int(g.stats.hits), 1148 - unit_w - 4.0, 23.0, 19.0, Color("e6c8ff"))
+		t_right(cv, g.font_ui, "已擊中", 1148 - unit_w - n_w - 8.0, 23.5, 11.5, Color("c7ad81"))
+	else:
+		var hits_txt = "剩餘"
+		var rem_w = t_right(cv, g.font_mono, "%d" % int(b.hp), 1148, 23.0, 19.0, Color("ffe3a3"))
+		t_right(cv, g.font_ui, "擊", 1148, 23.5, 11.5, Color("c7ad81"))
+		t_right(cv, g.font_ui, hits_txt, 1148 - rem_w - 13.0, 23.5, 11.5, Color("c7ad81"))
 
 	# health bar
 	var bar = Rect2(476, 32, 668, 17)
@@ -397,7 +426,12 @@ static func _draw_boss_bar(cv: CanvasItem, g) -> void:
 
 	# footer
 	tl(cv, g.font_ui, "弱點：深淵壁壘盾擊", 476, 61.0, 10.2, Color("a39077"))
-	tc(cv, g.font_bold, "盾擊命中 %d / 2" % int(g.stats.hits), 810, 61.0, 10.5, Color("dcbf8b"))
+	if g.endless:
+		var lv: int = g.endless_level()
+		var lv_txt: String = "・BOSS 加速 Lv.%d" % lv if lv > 0 else ""
+		tc(cv, g.font_bold, "無盡挑戰・最佳 %d 次%s" % [int(g.best_endless), lv_txt], 810, 61.0, 10.5, Color("d6b8f2"))
+	else:
+		tc(cv, g.font_bold, "盾擊命中 %d / 2" % int(g.stats.hits), 810, 61.0, 10.5, Color("dcbf8b"))
 	diamond(cv, Vector2(1038, 61.0), 3.4, 3.4, Color("de5461"))
 	tl(cv, g.font_ui, "深淵凝視", 1046, 61.0, 10.2, Color("b18d90"))
 
@@ -537,6 +571,8 @@ static func _objective_step(g) -> String:
 	if g.state == "ending":
 		return "深淵已封印！" if g.ending_kind == "victory" else "討伐失敗…"
 	if g.state == "over":
+		if g.result_kind == "endless":
+			return "無盡挑戰結束"
 		return "深淵已封印！" if g.result_kind == "victory" else "討伐失敗…"
 	var b = g.boss
 	if int(b.hp) <= 0:
@@ -807,25 +843,32 @@ static func _draw_menu(cv: CanvasItem, g) -> void:
 
 	# start button
 	primary_button(cv, g, "start", Rect2(84, 426, 256, 58), "開始討伐", 19.0)
-	tl(cv, g.font_ui, "單人試煉・BOSS 需以盾牌命中", 360, 444.0, 11.5, Color("a4957f"))
-	tl(cv, g.font_bold, "2 次", 360 + g.font_ui.get_string_size("單人試煉・BOSS 需以盾牌命中", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x * 1.02 + 3.0, 444.0, 12.5, Color("f2d193"))
+	endless_button(cv, g, "start_endless", Rect2(352, 426, 202, 58))
+	var sx = 86.0
+	sx += tl(cv, g.font_ui, "標準：BOSS 需以盾牌命中 ", sx, 506.0, 11.5, Color("a4957f"))
+	sx += tl(cv, g.font_bold, "2 次", sx, 506.0, 12.5, Color("f2d193"))
+	tl(cv, g.font_ui, "　無盡：一直打到倒下，看能命中幾次", sx, 506.0, 11.5, Color("a4957f"))
 
-	# settings panel
-	var sp = Rect2(84, 506, 470, 128)
+	# settings panel (shifted down to make room for the mode line)
+	var dy := 24.0
+	var sp = Rect2(84, 506 + dy, 470, 128)
 	sb(cv, sp, Color(0.045, 0.036, 0.044, 0.84), Color(0.75, 0.6, 0.38, 0.26), 1, 3)
-	tl(cv, g.font_ui, "行走滑鼠鍵", 102, 529.0, 12.0, Color("c7b8a1"))
-	segmented(cv, g, "walk_left", "walk_right", Rect2(350, 513, 96, 32), Rect2(446, 513, 96, 32))
-	cv.draw_line(Vector2(102, 553), Vector2(536, 553), Color(1, 1, 1, 0.07), 1.0)
-	tl(cv, g.font_ui, "音效", 102, 572.0, 12.0, Color("c7b8a1"))
-	toggle_button(cv, g, "menu_sound", Rect2(442, 556, 100, 32), "開啟")
-	cv.draw_line(Vector2(102, 590), Vector2(536, 590), Color(1, 1, 1, 0.07), 1.0)
-	tl(cv, g.font_ui, "無限生命（練習用）", 102, 609.0, 12.0, Color("c7b8a1"))
-	toggle_button(cv, g, "menu_inf", Rect2(442, 593, 100, 32), "開啟", g.infinite_life, "關閉")
+	tl(cv, g.font_ui, "行走滑鼠鍵", 102, 529.0 + dy, 12.0, Color("c7b8a1"))
+	segmented(cv, g, "walk_left", "walk_right", Rect2(350, 513 + dy, 96, 32), Rect2(446, 513 + dy, 96, 32))
+	cv.draw_line(Vector2(102, 553 + dy), Vector2(536, 553 + dy), Color(1, 1, 1, 0.07), 1.0)
+	tl(cv, g.font_ui, "音效", 102, 572.0 + dy, 12.0, Color("c7b8a1"))
+	toggle_button(cv, g, "menu_sound", Rect2(442, 556 + dy, 100, 32), "開啟")
+	cv.draw_line(Vector2(102, 590 + dy), Vector2(536, 590 + dy), Color(1, 1, 1, 0.07), 1.0)
+	tl(cv, g.font_ui, "無限生命（練習用・無盡模式不適用）", 102, 609.0 + dy, 12.0, Color("c7b8a1"))
+	toggle_button(cv, g, "menu_inf", Rect2(442, 593 + dy, 100, 32), "開啟", g.infinite_life, "關閉")
 
 	# best
 	var best_txt = "—" if g.best_time < 0.0 else g.format_time(g.best_time)
-	tl(cv, g.font_ui, "最佳通關時間", 86, 658.0, 11.5, Color("8d806d"))
-	tl(cv, g.font_mono, best_txt, 190, 657.5, 13.5, Color("f0d192"))
+	var bx = 86.0
+	bx += tl(cv, g.font_ui, "最佳通關時間", bx, 658.0 + dy, 11.5, Color("8d806d")) + 10.0
+	bx += tl(cv, g.font_mono, best_txt, bx, 657.5 + dy, 13.5, Color("f0d192")) + 28.0
+	bx += tl(cv, g.font_ui, "無盡最佳", bx, 658.0 + dy, 11.5, Color("8d806d")) + 10.0
+	tl(cv, g.font_mono, ("%d 次" % int(g.best_endless)) if int(g.best_endless) > 0 else "—", bx, 657.5 + dy, 13.5, Color("d9b8f5"))
 
 	# ---------------- right guide panel ----------------
 	var gp = Rect2(846, 80, 700, 740)
@@ -896,7 +939,7 @@ static func _draw_pause(cv: CanvasItem, g) -> void:
 	tl(cv, g.font_ui, "音效", sbox.position.x + 16.0, sbox.position.y + 66.0, 12.0, Color("c7b8a1"))
 	toggle_button(cv, g, "pause_sound", Rect2(sbox.end.x - 118.0, sbox.position.y + 51.0, 100.0, 30.0), "開啟")
 	cv.draw_line(Vector2(sbox.position.x + 16.0, sbox.position.y + 86.0), Vector2(sbox.end.x - 16.0, sbox.position.y + 86.0), Color(1, 1, 1, 0.07), 1.0)
-	tl(cv, g.font_ui, "無限生命（練習用）", sbox.position.x + 16.0, sbox.position.y + 106.0, 12.0, Color("c7b8a1"))
+	tl(cv, g.font_ui, "無限生命（無盡模式不適用）" if g.endless else "無限生命（練習用）", sbox.position.x + 16.0, sbox.position.y + 106.0, 12.0, Color("c7b8a1"))
 	toggle_button(cv, g, "pause_inf", Rect2(sbox.end.x - 118.0, sbox.position.y + 91.0, 100.0, 30.0), "開啟", g.infinite_life, "關閉")
 	# recap
 	var cy = sbox.end.y + 28.0
@@ -919,8 +962,13 @@ static func _draw_pause(cv: CanvasItem, g) -> void:
 
 
 static func _draw_result(cv: CanvasItem, g) -> void:
-	var win: bool = g.result_kind == "victory"
-	var accent = Color("e6c48b") if win else Color("d7767b")
+	var endless: bool = g.result_kind == "endless"
+	var win: bool = g.result_kind == "victory" or (endless and g.result_is_new)
+	var accent = Color("d7767b")
+	if endless:
+		accent = Color("e6c48b") if g.result_is_new else Color("b58be0")
+	elif win:
+		accent = Color("e6c48b")
 	cv.draw_rect(Rect2(0, 0, W, H), Color(0.01, 0.008, 0.012, 0.74))
 	# gentle god-rays behind the panel
 	for k in range(18):
@@ -938,21 +986,32 @@ static func _draw_result(cv: CanvasItem, g) -> void:
 
 	# kicker pill
 	var kicker = "討伐成功" if win else "討伐失敗"
+	if endless:
+		kicker = "無盡挑戰・新紀錄" if g.result_is_new else "無盡挑戰結束"
 	var kw: float = g.font_bold.get_string_size(kicker, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 42.0
 	sb(cv, Rect2(800 - kw * 0.5, r.position.y + 20.0, kw, 26.0), Color(0.02, 0.015, 0.02, 0.45), Color(accent.r, accent.g, accent.b, 0.45), 1, 2)
-	tc(cv, g.font_bold, kicker, 800, r.position.y + 33.0, 11.0, Color("f0a6a3") if not win else accent)
+	tc(cv, g.font_bold, kicker, 800, r.position.y + 33.0, 11.0, accent if (win or endless) else Color("f0a6a3"))
 
 	# sigil
 	var sc = Vector2(800, r.position.y + 102.0)
 	cv.draw_circle(sc, 49.0, Color(accent.r * 0.6, accent.g * 0.5, accent.b * 0.46, 0.96))
 	cv.draw_arc(sc, 41.0, 0.0, TAU, 36, Color(accent.r, accent.g, accent.b, 0.92), 3.0, false)
 	cv.draw_arc(sc, 53.0, g.clock * 0.25, g.clock * 0.25 + TAU, 40, Color(accent.r, accent.g, accent.b, 0.36), 1.4, false)
-	cv.draw_circle(sc, 34.0, Color(1.0, 0.9, 0.68, 0.38) if win else Color(0.32, 0.1, 0.12, 0.96))
-	key_icon(cv, g, "shield" if win else "skull", sc, 29.0, true)
+	var inner_c = Color(0.32, 0.1, 0.12, 0.96)
+	if win:
+		inner_c = Color(1.0, 0.9, 0.68, 0.38)
+	elif endless:
+		inner_c = Color(0.2, 0.1, 0.3, 0.96)
+	cv.draw_circle(sc, 34.0, inner_c)
+	key_icon(cv, g, "shield" if (win or (endless and int(g.stats.hits) > 0)) else "skull", sc, 29.0, true)
 
 	# title + desc
 	var title = "深淵已封印" if win else "魂歸深淵"
-	tc(cv, g.font_serif, title, 800, r.position.y + 190.0, 52.0, Color("f6e0aa") if win else Color("ffb0ad"))
+	var title_c = Color("f6e0aa") if win else Color("ffb0ad")
+	if endless:
+		title = "擊中 %d 次" % int(g.stats.hits)
+		title_c = Color("f6e0aa") if g.result_is_new else Color("e6cdfa")
+	tc(cv, g.font_serif, title, 800, r.position.y + 190.0, 52.0, title_c)
 	var desc: String = g._result_desc(g.result_kind, g.result_cause)
 	var lines: Array = wrap_text(g.font_ui, desc, 14.0, 600.0)
 	var dy = r.position.y + 236.0
@@ -971,6 +1030,13 @@ static func _draw_result(cv: CanvasItem, g) -> void:
 		["剩餘生命", "%d / 5" % (5 - int(g.player.marks)), Color("f3dfb9")],
 		["格擋次數", "%d" % int(g.stats.blocks), Color("f3dfb9")]
 	]
+	if endless:
+		vals = [
+			["存活時間", g.format_time(g.result_time), Color("f3dfb9")],
+			["擊中 BOSS", "%d 次" % int(g.stats.hits), Color("f3dfb9")],
+			["格擋次數", "%d" % int(g.stats.blocks), Color("f3dfb9")],
+			["最佳紀錄", "%d 次" % int(g.best_endless), Color("f3dfb9")]
+		]
 	for i in range(4):
 		var br = Rect2(start_x + float(i) * (bw + gap), sy, bw, bh)
 		cv.draw_rect(br, Color(0.028, 0.023, 0.03, 0.9))

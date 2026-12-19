@@ -158,6 +158,26 @@ function primary_button(cv, g, id, x, y, w, h, label, fs = 17) {
   cv.polygon(shieldPts(kx, ky, 10), rgba(0.12, 0.07, 0.03, 0.95), true);
   diamond(cv, kx, ky, 3, 4.2, rgba(0.93, 0.78, 0.5, 0.9));
 }
+function endless_button(cv, g, id, x, y, w, h) {
+  g.click_rects[id] = { x, y, w, h };
+  const hov = hovering(g, x, y, w, h);
+  const ry = y + (hov && g.mouse_left_down ? 1.5 : 0);
+  if (hov) cv.rect(x - 4, ry - 4, w + 8, h + 8, rgba(0.7, 0.5, 0.95, 0.12));
+  sb(cv, x, ry, w, h, hov ? rgba(0.2, 0.12, 0.28, 0.97) : rgba(0.13, 0.08, 0.19, 0.95), hov ? hex('e2c6ff') : rgba(0.78, 0.6, 0.95, 0.7), 2, 4);
+  cv.rect(x + 2, ry + 2, w - 4, (h - 4) * 0.45, rgba(0.75, 0.55, 1.0, hov ? 0.16 : 0.1));
+  const label = '無盡挑戰';
+  const fs = 18;
+  const tw = measure(FONTS.bold, label, fs);
+  const iw = 30;
+  const tx = x + (w - tw - iw) * 0.5;
+  tl(cv, FONTS.bold, label, tx, ry + h * 0.5 - 0.5, fs, hov ? hex('fbf0ff') : hex('ead6ff'));
+  // infinity sign
+  const cx = tx + tw + iw * 0.5 + 2;
+  const cy = ry + h * 0.5;
+  const ic = hov ? hex('f3e6ff') : hex('cfa8f5');
+  cv.arc(cx - 5, cy, 4.6, 0, TAU, 18, ic, 2);
+  cv.arc(cx + 5, cy, 4.6, 0, TAU, 18, ic, 2);
+}
 function ghost_button(cv, g, id, x, y, w, h, label, fs = 14) {
   g.click_rects[id] = { x, y, w, h };
   const hov = hovering(g, x, y, w, h);
@@ -242,7 +262,8 @@ function draw_plaque(cv, g) {
   cv.line(27, 62, 241, 62, rgba(0.84, 0.71, 0.46, 0.18), 1);
   tl(cv, FONTS.ui, '討伐時間', 27, 78, 9, hex('93856f'));
   tl(cv, FONTS.mono, g.state !== 'menu' ? g.format_time(g.elapsed) : '00:00.0', 72, 77.5, 13.5, hex('ecd8b2'));
-  if (g.infinite_life) t_right(cv, FONTS.bold, '無限生命', 241, 26, 9.5, hex('9fe3c8'));
+  if (g.endless) t_right(cv, FONTS.bold, '無盡挑戰', 241, 26, 9.5, hex('c9a2f0'));
+  else if (g.infinite_life) t_right(cv, FONTS.bold, '無限生命', 241, 26, 9.5, hex('9fe3c8'));
   const ph2 = g.boss.phase === 2;
   t_right(cv, FONTS.bold, ph2 ? '第二階段' : '第一階段', 241, 77.5, 11.5, ph2 ? hex('ff9a86') : hex('9fd4db'));
 }
@@ -270,9 +291,15 @@ function draw_boss_bar(cv, g) {
   nx += tl(cv, FONTS.bold, '深淵守望者 ', nx, 23, 14.5, hex('e5cfa6'));
   nx += tl(cv, FONTS.bold, '阿爾莫切', nx, 23, 15, hex('fff3d8'));
   tl(cv, FONTS.ui, 'Lv.60 最終首領', nx + 8, 23.5, 10, rgba(0.85, 0.77, 0.65, 0.62));
-  const rem_w = t_right(cv, FONTS.mono, `${b.hp}`, 1148, 23, 19, hex('ffe3a3'));
-  t_right(cv, FONTS.ui, '擊', 1148, 23.5, 11.5, hex('c7ad81'));
-  t_right(cv, FONTS.ui, '剩餘', 1148 - rem_w - 13, 23.5, 11.5, hex('c7ad81'));
+  if (g.endless) {
+    const unit_w = t_right(cv, FONTS.ui, '次', 1148, 23.5, 11.5, hex('c7ad81'));
+    const n_w = t_right(cv, FONTS.mono, `${g.stats.hits}`, 1148 - unit_w - 4, 23, 19, hex('e6c8ff'));
+    t_right(cv, FONTS.ui, '已擊中', 1148 - unit_w - n_w - 8, 23.5, 11.5, hex('c7ad81'));
+  } else {
+    const rem_w = t_right(cv, FONTS.mono, `${b.hp}`, 1148, 23, 19, hex('ffe3a3'));
+    t_right(cv, FONTS.ui, '擊', 1148, 23.5, 11.5, hex('c7ad81'));
+    t_right(cv, FONTS.ui, '剩餘', 1148 - rem_w - 13, 23.5, 11.5, hex('c7ad81'));
+  }
 
   const bx = 476;
   const by = 32;
@@ -298,7 +325,12 @@ function draw_boss_bar(cv, g) {
   diamond(cv, bx - 3, by + 8.5, 4.2, 4.2, hex('e7c17d'));
   diamond(cv, bx + bw + 3, by + 8.5, 4.2, 4.2, hex('e7c17d'));
   tl(cv, FONTS.ui, '弱點：深淵壁壘盾擊', 476, 61, 10.2, hex('a39077'));
-  tc(cv, FONTS.bold, `盾擊命中 ${g.stats.hits} / 2`, 810, 61, 10.5, hex('dcbf8b'));
+  if (g.endless) {
+    const lv = g.endless_level();
+    tc(cv, FONTS.bold, `無盡挑戰・最佳 ${g.best_endless} 次${lv > 0 ? `・BOSS 加速 Lv.${lv}` : ''}`, 810, 61, 10.5, hex('d6b8f2'));
+  } else {
+    tc(cv, FONTS.bold, `盾擊命中 ${g.stats.hits} / 2`, 810, 61, 10.5, hex('dcbf8b'));
+  }
   diamond(cv, 1038, 61, 3.4, 3.4, hex('de5461'));
   tl(cv, FONTS.ui, '深淵凝視', 1046, 61, 10.2, hex('b18d90'));
 }
@@ -591,22 +623,28 @@ function draw_menu(cv, g) {
   tl(cv, FONTS.ui, '以盾為刃，擊碎守望者的護甲。', lx, 382, 14.5, hex('b4a590'));
 
   primary_button(cv, g, 'start', 84, 426, 256, 58, '開始討伐', 19);
-  const sub = '單人試煉・BOSS 需以盾牌命中';
-  tl(cv, FONTS.ui, sub, 360, 444, 11.5, hex('a4957f'));
-  tl(cv, FONTS.bold, '2 次', 360 + measure(FONTS.ui, sub, 12) * 1.02 + 3, 444, 12.5, hex('f2d193'));
+  endless_button(cv, g, 'start_endless', 352, 426, 202, 58);
+  let sx = 86;
+  sx += tl(cv, FONTS.ui, '標準：BOSS 需以盾牌命中 ', sx, 506, 11.5, hex('a4957f'));
+  sx += tl(cv, FONTS.bold, '2 次', sx, 506, 12.5, hex('f2d193'));
+  sx += tl(cv, FONTS.ui, '　無盡：一直打到倒下，看能命中幾次', sx, 506, 11.5, hex('a4957f'));
 
-  sb(cv, 84, 506, 470, 128, rgba(0.045, 0.036, 0.044, 0.84), rgba(0.75, 0.6, 0.38, 0.26), 1, 3);
-  tl(cv, FONTS.ui, '行走滑鼠鍵', 102, 529, 12, C_LABEL);
-  segmented(cv, g, 350, 513, 96, 32, 446);
-  cv.line(102, 553, 536, 553, rgba(1, 1, 1, 0.07), 1);
-  tl(cv, FONTS.ui, '音效', 102, 572, 12, C_LABEL);
-  toggle_button(cv, g, 'menu_sound', 442, 556, 100, 32, '開啟');
-  cv.line(102, 590, 536, 590, rgba(1, 1, 1, 0.07), 1);
-  tl(cv, FONTS.ui, '無限生命（練習用）', 102, 609, 12, C_LABEL);
-  toggle_button(cv, g, 'menu_inf', 442, 593, 100, 32, '開啟', g.infinite_life, '關閉');
+  const DY = 24;
+  sb(cv, 84, 506 + DY, 470, 128, rgba(0.045, 0.036, 0.044, 0.84), rgba(0.75, 0.6, 0.38, 0.26), 1, 3);
+  tl(cv, FONTS.ui, '行走滑鼠鍵', 102, 529 + DY, 12, C_LABEL);
+  segmented(cv, g, 350, 513 + DY, 96, 32, 446);
+  cv.line(102, 553 + DY, 536, 553 + DY, rgba(1, 1, 1, 0.07), 1);
+  tl(cv, FONTS.ui, '音效', 102, 572 + DY, 12, C_LABEL);
+  toggle_button(cv, g, 'menu_sound', 442, 556 + DY, 100, 32, '開啟');
+  cv.line(102, 590 + DY, 536, 590 + DY, rgba(1, 1, 1, 0.07), 1);
+  tl(cv, FONTS.ui, '無限生命（練習用・無盡模式不適用）', 102, 609 + DY, 12, C_LABEL);
+  toggle_button(cv, g, 'menu_inf', 442, 593 + DY, 100, 32, '開啟', g.infinite_life, '關閉');
 
-  tl(cv, FONTS.ui, '最佳通關時間', 86, 658, 11.5, hex('8d806d'));
-  tl(cv, FONTS.mono, g.best_time < 0 ? '—' : g.format_time(g.best_time), 190, 657.5, 13.5, hex('f0d192'));
+  let bx = 86;
+  bx += tl(cv, FONTS.ui, '最佳通關時間', bx, 658 + DY, 11.5, hex('8d806d')) + 10;
+  bx += tl(cv, FONTS.mono, g.best_time < 0 ? '—' : g.format_time(g.best_time), bx, 657.5 + DY, 13.5, hex('f0d192')) + 28;
+  bx += tl(cv, FONTS.ui, '無盡最佳', bx, 658 + DY, 11.5, hex('8d806d')) + 10;
+  tl(cv, FONTS.mono, g.best_endless > 0 ? `${g.best_endless} 次` : '—', bx, 657.5 + DY, 13.5, hex('d9b8f5'));
 
   const gx0 = 846;
   const gy0 = 80;
@@ -683,7 +721,7 @@ function draw_pause(cv, g) {
   tl(cv, FONTS.ui, '音效', sx + 16, sy + 66, 12, C_LABEL);
   toggle_button(cv, g, 'pause_sound', se - 118, sy + 51, 100, 30, '開啟');
   cv.line(sx + 16, sy + 86, se - 16, sy + 86, rgba(1, 1, 1, 0.07), 1);
-  tl(cv, FONTS.ui, '無限生命（練習用）', sx + 16, sy + 106, 12, C_LABEL);
+  tl(cv, FONTS.ui, g.endless ? '無限生命（無盡模式不適用）' : '無限生命（練習用）', sx + 16, sy + 106, 12, C_LABEL);
   toggle_button(cv, g, 'pause_inf', se - 118, sy + 91, 100, 30, '開啟', g.infinite_life, '關閉');
   let cy = sy + sh + 28;
   let tx = rx + 56;
@@ -705,8 +743,9 @@ function draw_pause(cv, g) {
 }
 
 function draw_result(cv, g) {
-  const win = g.result_kind === 'victory';
-  const accent = win ? hex('e6c48b') : hex('d7767b');
+  const endless = g.result_kind === 'endless';
+  const win = g.result_kind === 'victory' || (endless && g.result_is_new);
+  const accent = endless ? (g.result_is_new ? hex('e6c48b') : hex('b58be0')) : win ? hex('e6c48b') : hex('d7767b');
   cv.rect(0, 0, W, H, rgba(0.01, 0.008, 0.012, 0.74));
   for (let k = 0; k < 18; k++) {
     const a = (k * TAU) / 18 + g.clock * 0.05;
@@ -723,18 +762,19 @@ function draw_result(cv, g) {
   sb(cv, rx, ry, rw, rh, rgba(0.06, 0.05, 0.06, 0.975), withA(accent, 0.52), 2, 3, rgba(0, 0, 0, 0.7), 34);
   cv.line(rx + 90, ry, rx + 260, ry, withA(accent, 0.7), 2);
   cv.line(rx + rw - 260, ry + rh, rx + rw - 90, ry + rh, withA(accent, 0.7), 2);
-  const kicker = win ? '討伐成功' : '討伐失敗';
+  const kicker = endless ? (g.result_is_new ? '無盡挑戰・新紀錄' : '無盡挑戰結束') : win ? '討伐成功' : '討伐失敗';
   const kw = measure(FONTS.bold, kicker, 11) + 42;
   sb(cv, 800 - kw * 0.5, ry + 20, kw, 26, rgba(0.02, 0.015, 0.02, 0.45), withA(accent, 0.45), 1, 2);
-  tc(cv, FONTS.bold, kicker, 800, ry + 33, 11, win ? accent : hex('f0a6a3'));
+  tc(cv, FONTS.bold, kicker, 800, ry + 33, 11, win || endless ? accent : hex('f0a6a3'));
   const scx = 800;
   const scy = ry + 102;
   cv.circle(scx, scy, 49, rgba(accent.r * 0.6, accent.g * 0.5, accent.b * 0.46, 0.96));
   cv.arc(scx, scy, 41, 0, TAU, 36, withA(accent, 0.92), 3);
   cv.arc(scx, scy, 53, g.clock * 0.25, g.clock * 0.25 + TAU, 40, withA(accent, 0.36), 1.4);
-  cv.circle(scx, scy, 34, win ? rgba(1.0, 0.9, 0.68, 0.38) : rgba(0.32, 0.1, 0.12, 0.96));
-  key_icon(cv, g, win ? 'shield' : 'skull', scx, scy, 29, true);
-  tc(cv, FONTS.serif, win ? '深淵已封印' : '魂歸深淵', 800, ry + 190, 52, win ? hex('f6e0aa') : hex('ffb0ad'));
+  cv.circle(scx, scy, 34, win ? rgba(1.0, 0.9, 0.68, 0.38) : endless ? rgba(0.2, 0.1, 0.3, 0.96) : rgba(0.32, 0.1, 0.12, 0.96));
+  key_icon(cv, g, win || (endless && g.stats.hits > 0) ? 'shield' : 'skull', scx, scy, 29, true);
+  if (endless) tc(cv, FONTS.serif, `擊中 ${g.stats.hits} 次`, 800, ry + 190, 52, g.result_is_new ? hex('f6e0aa') : hex('e6cdfa'));
+  else tc(cv, FONTS.serif, win ? '深淵已封印' : '魂歸深淵', 800, ry + 190, 52, win ? hex('f6e0aa') : hex('ffb0ad'));
   let dy = ry + 236;
   for (const ln of wrap_text(FONTS.ui, g._result_desc(g.result_kind, g.result_cause), 14, 600)) {
     tc(cv, FONTS.ui, ln, 800, dy, 14, win ? hex('bbac97') : hex('b9a29d'));
@@ -745,12 +785,19 @@ function draw_result(cv, g) {
   const bh = 64;
   const gap = 4;
   const start_x = 800 - (bw * 4 + gap * 3) * 0.5;
-  const vals = [
-    ['討伐時間', g.format_time(g.result_time)],
-    ['盾擊命中', `${g.stats.hits} / 2`],
-    ['剩餘生命', `${5 - g.player.marks} / 5`],
-    ['格擋次數', `${g.stats.blocks}`],
-  ];
+  const vals = endless
+    ? [
+      ['存活時間', g.format_time(g.result_time)],
+      ['擊中 BOSS', `${g.stats.hits} 次`],
+      ['格擋次數', `${g.stats.blocks}`],
+      ['最佳紀錄', `${g.best_endless} 次`],
+    ]
+    : [
+      ['討伐時間', g.format_time(g.result_time)],
+      ['盾擊命中', `${g.stats.hits} / 2`],
+      ['剩餘生命', `${5 - g.player.marks} / 5`],
+      ['格擋次數', `${g.stats.blocks}`],
+    ];
   for (let i = 0; i < 4; i++) {
     const bx = start_x + i * (bw + gap);
     cv.rect(bx, sy, bw, bh, rgba(0.028, 0.023, 0.03, 0.9));
