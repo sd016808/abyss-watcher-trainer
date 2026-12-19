@@ -3,7 +3,9 @@
 非官方的粉絲練習小遊戲，用來熟悉「第四幕：毀滅城堡」深淵守望者的**黃金手裡劍格擋、撿盾、集氣射擊與長槍閃避**機制。
 
 **▶ 直接在瀏覽器玩：** https://sd016808.github.io/abyss-watcher-trainer/
-（網頁版發佈用 repo：[sd016808/abyss-watcher-trainer](https://github.com/sd016808/abyss-watcher-trainer)，Windows 免安裝版在那邊的 Releases）
+**⬇ Windows 免安裝版：** 到 [Releases](https://github.com/sd016808/abyss-watcher-trainer-src/releases/latest) 下載 zip，解壓後執行 `AbyssWatcherTrainer.exe`。
+
+（網頁版發佈用 repo：[sd016808/abyss-watcher-trainer](https://github.com/sd016808/abyss-watcher-trainer)）
 
 ![戰鬥畫面](docs/images/fight.jpg)
 
